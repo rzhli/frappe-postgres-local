@@ -289,8 +289,12 @@ class Database:
 					exc=frappe.InReadOnlyMode,
 				)
 
-			# TODO: added temporarily
+			# PostgreSQL aborts the current transaction after a statement error.
+			# Roll it back before propagating the exception so error handlers and
+			# subsequent requests can continue using the same connection.
 			elif self.db_type == "postgres":
+				if self._conn:
+					self._conn.rollback()
 				traceback.print_stack()
 				frappe.log(f"Error in query:\n{e}")
 				raise
