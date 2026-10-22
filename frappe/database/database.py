@@ -290,8 +290,7 @@ class Database:
 				)
 
 			# PostgreSQL aborts the current transaction after a statement error.
-			# Roll it back before propagating the exception so error handlers and
-			# subsequent requests can continue using the same connection.
+			# Roll it back before propagating the exception so later queries can proceed.
 			elif self.db_type == "postgres":
 				if self._conn:
 					self._conn.rollback()

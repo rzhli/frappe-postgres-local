@@ -5,7 +5,6 @@ from contextlib import suppress
 
 import frappe
 from frappe import _
-from frappe.query_builder import Field
 from frappe.query_builder.functions import DateFormat, Function
 from frappe.query_builder.utils import DocType
 from frappe.utils.data import add_to_date, cstr, flt, now_datetime
@@ -40,10 +39,7 @@ def get_monthly_results(
 			table=goal_doctype,
 			fields=[
 				DateFormat(Table[date_col], date_format).as_("month_year"),
-				# goal_field must be a field, not a raw string: pypika quotes plain strings, which
-				# produces SUM('base_grand_total') -> "function sum(unknown) is not unique" on
-				# PostgreSQL and a silent 0 on MariaDB.
-				Function(aggregation, Field(goal_field)),
+				Function(aggregation, Table[goal_field]),
 			],
 			filters=filters,
 			ignore_permissions=False,
