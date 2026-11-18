@@ -69,7 +69,7 @@ class RQJob(Document):
 		if not for_current_site(job):
 			raise frappe.PermissionError
 
-		super(Document, self).__init__(serialize_job(job))
+		self.init_from_dict(serialize_job(job))
 		self._job_obj = job
 
 	@property
@@ -186,7 +186,8 @@ def serialize_job(job: Job) -> frappe._dict:
 		job_id=job.id,
 		queue=job.origin.rsplit(":", 1)[1],
 		job_name=job_name,
-		status=job.get_status(),
+		# Use the fetched status: a re-read raises if the job expired after the fetch.
+		status=job.get_status(refresh=False),
 		started_at=convert_utc_to_system_timezone(job.started_at) if job.started_at else "",
 		ended_at=convert_utc_to_system_timezone(job.ended_at) if job.ended_at else "",
 		time_taken=(job.ended_at - job.started_at).total_seconds() if job.ended_at else "",
@@ -208,7 +209,7 @@ def for_current_site(job: Job) -> bool:
 def filter_current_site_jobs(job_ids: list[str]) -> list[str]:
 	site = frappe.local.site
 
-	return [j for j in job_ids if j.startswith(site)]
+	return [j for j in job_ids if j.startswith(f"{site}||")]
 
 
 def _eval_filters(filter, values: list[str]) -> list[str]:

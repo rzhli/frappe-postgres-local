@@ -60,6 +60,11 @@ class HTTPRequest:
 		return self._domain
 
 	def set_request_ip(self):
+		# bench start serves requests directly, so use the address of the connection itself
+		if frappe._dev_server and frappe.request and frappe.request.remote_addr:
+			frappe.local.request_ip = frappe.request.remote_addr
+			return
+
 		if frappe.get_request_header("X-Forwarded-For"):
 			frappe.local.request_ip = (frappe.get_request_header("X-Forwarded-For").split(",", 1)[0]).strip()
 
@@ -469,7 +474,11 @@ def validate_ip_address(user):
 	):
 		return True
 
-	user_info = frappe.get_cached_doc("User", user)
+	try:
+		user_info = frappe.get_cached_doc("User", user)
+	except frappe.DoesNotExistError:
+		return
+
 	ip_list = user_info.get_restricted_ip_list()
 
 	if not ip_list:
