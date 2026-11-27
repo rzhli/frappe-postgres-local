@@ -333,7 +333,16 @@ class Engine:
 			self.apply_group_by(group_by)
 
 		if order_by:
-			if not (
+			if (
+				self.is_postgres
+				and is_select
+				and not group_by
+				and any(getattr(f, "is_aggregate", False) for f in getattr(self, "fields", []))
+			):
+				# An aggregate without GROUP BY returns one row, and PostgreSQL rejects ordering it
+				# by a plain column such as the default `creation`.
+				pass
+			elif not (
 				self.is_postgres and is_select and (distinct or group_by)
 			):  # ignore in Postgres since order by fields need to appear in select distinct
 				self.apply_order_by(order_by)
